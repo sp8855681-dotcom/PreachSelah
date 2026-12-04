@@ -27,5 +27,9 @@ The service uses a persistent disk, which may incur hosting charges. Keep the ge
 - A sign-out control and a dashboard protected behind sign-in.
 - A topic finder with Scripture references, sermon hints, and possible outline threads.
 - A full Bible reader with all 66 books and chapter navigation.
+- Light, dark, and sage color themes, with the selected theme saved in the browser.
+- A rotating daily KJV verse, personal reflection prompt, and optional check-in streak. Reflections and check-ins stay in the current browser.
+- A dashboard sidebar for daily reflection, sermon topics, and the Bible, plus a guided 2- or 5-minute reflection timer suggested from the selected sermon topic.
+- A custom open-Bible-and-star emblem used across the app.
 
 KJV chapters are loaded on demand from bible-api.com, so reading them requires an internet connection. Account creation does not send a verification email. Set the `PREACHSELAH_SECRET_KEY` environment variable to a long random value when deploying; without it, the app creates a temporary key for local development and existing sessions will expire when the app restarts. Custom topic ideas are sermon-planning prompts, not a substitute for reading and interpreting the full passage.

@@ -1,3 +1,195 @@
+const dailyWords = [
+  { verse: "“Be still, and know that I am God.”", reference: "PSALM 46:10 · KJV", prompt: "Where might you make room for stillness today?" },
+  { verse: "“The Lord is my shepherd; I shall not want.”", reference: "PSALM 23:1 · KJV", prompt: "What would it look like to trust God's care in one part of your day?" },
+  { verse: "“I can do all things through Christ which strengtheneth me.”", reference: "PHILIPPIANS 4:13 · KJV", prompt: "Where do you need strength for the next step, not the whole journey?" },
+  { verse: "“Let all your things be done with charity.”", reference: "1 CORINTHIANS 16:14 · KJV", prompt: "How could love shape one conversation or choice today?" },
+  { verse: "“Trust in the LORD with all thine heart.”", reference: "PROVERBS 3:5 · KJV", prompt: "What are you holding that you could place in God's hands?" },
+  { verse: "“For we walk by faith, not by sight.”", reference: "2 CORINTHIANS 5:7 · KJV", prompt: "What faithful step can you take before you have every answer?" },
+  { verse: "“Come unto me, all ye that labour and are heavy laden, and I will give you rest.”", reference: "MATTHEW 11:28 · KJV", prompt: "What would it mean to receive rest instead of earning it today?" },
+];
+const dailyPracticeKey = "preachselah-daily-practice";
+const reflectionStatus = document.getElementById("reflection-status");
+const reflectionInput = document.getElementById("reflection-input");
+const completeReflectionButton = document.getElementById("complete-reflection");
+const localDateKey = (date) => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, "0"),
+  String(date.getDate()).padStart(2, "0"),
+].join("-");
+const shiftDateKey = (dateKey, days) => {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+};
+const today = localDateKey(new Date());
+const [todayYear, todayMonth, todayDay] = today.split("-").map(Number);
+const dayNumber = Math.floor(Date.UTC(todayYear, todayMonth - 1, todayDay) / 86400000);
+const dailyWord = dailyWords[((dayNumber % dailyWords.length) + dailyWords.length) % dailyWords.length];
+document.getElementById("daily-verse").textContent = dailyWord.verse;
+document.getElementById("daily-reference").textContent = dailyWord.reference;
+document.getElementById("reflection-prompt").textContent = dailyWord.prompt;
+
+let dailyPractice = { checkIns: [], reflectionDate: "", reflection: "" };
+try {
+  const savedPractice = JSON.parse(localStorage.getItem(dailyPracticeKey) || "null");
+  if (savedPractice && typeof savedPractice === "object" && !Array.isArray(savedPractice)) {
+    dailyPractice.checkIns = Array.isArray(savedPractice.checkIns)
+      ? [...new Set(savedPractice.checkIns.filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))].sort().slice(-400)
+      : [];
+    dailyPractice.reflectionDate = typeof savedPractice.reflectionDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(savedPractice.reflectionDate) ? savedPractice.reflectionDate : "";
+    dailyPractice.reflection = typeof savedPractice.reflection === "string" ? savedPractice.reflection.slice(0, 1000) : "";
+  }
+} catch {
+  reflectionStatus.textContent = "Your saved reflection could not be read. You can still write and save a new one.";
+}
+if (dailyPractice.reflectionDate === today) reflectionInput.value = dailyPractice.reflection;
+
+function saveDailyPractice(message) {
+  try {
+    localStorage.setItem(dailyPracticeKey, JSON.stringify(dailyPractice));
+    reflectionStatus.textContent = message;
+  } catch {
+    reflectionStatus.textContent = "Saved for this visit, but browser storage is unavailable.";
+  }
+}
+
+function renderDailyPractice() {
+  const checkIns = new Set(dailyPractice.checkIns);
+  const todayIsComplete = checkIns.has(today);
+  const anchorDate = todayIsComplete ? today : shiftDateKey(today, -1);
+  let streak = 0;
+  for (let date = anchorDate; checkIns.has(date); date = shiftDateKey(date, -1)) streak += 1;
+  document.getElementById("streak-count").textContent = String(streak);
+  completeReflectionButton.disabled = todayIsComplete;
+  completeReflectionButton.innerHTML = todayIsComplete
+    ? "Today’s pause is complete <span>✓</span>"
+    : "Complete today <span>✓</span>";
+
+  const week = document.getElementById("streak-week");
+  week.replaceChildren(...Array.from({ length: 7 }, (_, index) => {
+    const dateKey = shiftDateKey(today, index - 6);
+    const date = new Date(`${dateKey}T12:00:00`);
+    const complete = checkIns.has(dateKey);
+    const day = document.createElement("span");
+    day.className = `streak-day${complete ? " complete" : ""}${dateKey === today ? " current" : ""}`;
+    day.setAttribute("role", "img");
+    day.setAttribute("aria-label", `${date.toLocaleDateString(undefined, { weekday: "long" })}: ${complete ? "complete" : "not complete"}`);
+    day.title = date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+    const label = document.createElement("span");
+    label.textContent = date.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1);
+    const marker = document.createElement("span");
+    marker.setAttribute("aria-hidden", "true");
+    marker.textContent = complete ? "✓" : "";
+    day.append(label, marker);
+    return day;
+  }));
+}
+
+document.getElementById("save-reflection").addEventListener("click", () => {
+  const reflection = reflectionInput.value.trim();
+  if (!reflection) {
+    reflectionStatus.textContent = "Write a thought before saving your reflection.";
+    reflectionInput.focus();
+    return;
+  }
+  dailyPractice.reflectionDate = today;
+  dailyPractice.reflection = reflection;
+  saveDailyPractice("Your reflection is saved in this browser.");
+});
+completeReflectionButton.addEventListener("click", () => {
+  if (!dailyPractice.checkIns.includes(today)) {
+    dailyPractice.checkIns.push(today);
+    dailyPractice.checkIns.sort();
+    dailyPractice.checkIns = dailyPractice.checkIns.slice(-400);
+    saveDailyPractice("Lovely work. Your daily pause is complete.");
+    renderDailyPractice();
+  }
+});
+renderDailyPractice();
+
+const timerDisplay = document.getElementById("timer-display");
+const timerToggle = document.getElementById("timer-toggle");
+const timerReset = document.getElementById("timer-reset");
+const timerStatus = document.getElementById("timer-status");
+const durationNote = document.getElementById("reflection-duration-note");
+let selectedDuration = 300;
+let remainingSeconds = selectedDuration;
+let timerEndsAt = 0;
+let timerInterval = null;
+
+function renderTimer() {
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+  timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  timerDisplay.setAttribute("aria-label", `${minutes} minutes ${seconds} seconds remaining`);
+  timerToggle.textContent = timerInterval === null ? "Start" : "Pause";
+  document.querySelectorAll(".timer-preset").forEach((button) => {
+    const active = Number(button.dataset.duration) === selectedDuration;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function stopTimer() {
+  if (timerInterval !== null) {
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function setTimerDuration(duration, message) {
+  stopTimer();
+  selectedDuration = duration;
+  remainingSeconds = duration;
+  renderTimer();
+  if (message) timerStatus.textContent = message;
+}
+
+function suggestReflectionDuration(topic) {
+  const topicContext = `${topic.title} ${topic.category} ${topic.hint}`;
+  const duration = /\b(wait(?:ing)?|forgiv\w*|purpose|faith|grace|peace|hope|trust|season|anxiety|calling|reconcil\w*|renewal)\b/i.test(topicContext)
+    ? 300
+    : 120;
+  durationNote.textContent = `Suggested: ${duration / 60} min for “${topic.title}”`;
+  if (timerInterval === null) {
+    setTimerDuration(duration, `A ${duration / 60}-minute reflection is suggested for this topic.`);
+  }
+}
+
+timerToggle.addEventListener("click", () => {
+  if (timerInterval !== null) {
+    remainingSeconds = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+    stopTimer();
+    timerStatus.textContent = "Paused. Start again whenever you’re ready.";
+    renderTimer();
+    return;
+  }
+  if (remainingSeconds <= 0) remainingSeconds = selectedDuration;
+  timerEndsAt = Date.now() + remainingSeconds * 1000;
+  timerStatus.textContent = "Take a slow breath and stay with the thought.";
+  timerInterval = window.setInterval(() => {
+    remainingSeconds = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+    renderTimer();
+    if (remainingSeconds === 0) {
+      stopTimer();
+      timerStatus.textContent = "Your reflection time is complete. Carry one thought with you.";
+      renderTimer();
+    }
+  }, 250);
+  renderTimer();
+});
+timerReset.addEventListener("click", () => {
+  setTimerDuration(selectedDuration, "Timer reset. Begin when you’re ready.");
+});
+document.querySelectorAll(".timer-preset").forEach((button) => {
+  button.addEventListener("click", () => {
+    const duration = Number(button.dataset.duration);
+    if (duration !== 120 && duration !== 300) return;
+    setTimerDuration(duration, `Your ${duration / 60}-minute reflection is ready.`);
+  });
+});
+renderTimer();
+
 const defaultTopics = JSON.parse(document.getElementById("topic-data").textContent);
 const topicList = document.getElementById("topic-list");
 let customTopics = [];
@@ -51,6 +243,7 @@ function showTopic(index) {
   if (index < 0 || index >= topics.length) return;
   currentTopic = index;
   const topic = topics[index];
+  suggestReflectionDuration(topic);
   document.getElementById("topic-category").textContent = topic.category;
   document.getElementById("topic-title").textContent = topic.title;
   document.getElementById("topic-reference").replaceChildren(
@@ -72,6 +265,12 @@ function showTopic(index) {
 
 renderTopicButtons();
 showTopic(0);
+const sidebarLinks = [...document.querySelectorAll(".sidebar-link")];
+sidebarLinks.forEach((link) => {
+  link.addEventListener("click", () => {
+    sidebarLinks.forEach((item) => item.classList.toggle("active", item === link));
+  });
+});
 document.getElementById("surprise-button").addEventListener("click", () => {
   if (topics.length > 1) {
     const next = Math.floor(Math.random() * (topics.length - 1));

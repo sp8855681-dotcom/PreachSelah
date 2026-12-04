@@ -9,17 +9,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand.svg') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}" defer></script>
 </head>
 <body class="auth-page">
   <div class="app-splash" id="app-splash" role="status" aria-live="polite">
-    <span class="brand-mark splash-mark">✳</span>
+    <img class="brand-mark splash-mark" src="{{ url_for('static', filename='brand.svg') }}" alt="">
     <span class="splash-name">Preach<span>Selah</span></span>
     <span class="splash-caption">A QUIET PLACE TO PREPARE</span>
     <span class="splash-progress" aria-hidden="true"></span>
   </div>
   <header class="site-header auth-header">
-    <a class="brand" href="/" aria-label="PreachSelah sign in"><span class="brand-mark">✳</span><span>Preach<span class="brand-light">Selah</span></span></a>
-    <span class="auth-header-note"><span class="note-dot"></span> A QUIET PLACE TO PREPARE</span>
+    <a class="brand" href="/" aria-label="PreachSelah sign in"><img class="brand-mark" src="{{ url_for('static', filename='brand.svg') }}" alt=""><span>Preach<span class="brand-light">Selah</span></span></a>
+    <div class="auth-header-tools"><span class="auth-header-note"><span class="note-dot"></span> A QUIET PLACE TO PREPARE</span><label class="theme-control"><span>Theme</span><select id="theme-select"><option value="light">Light</option><option value="dark">Dark</option><option value="sage">Sage</option></select></label></div>
   </header>
   <main class="auth-main">
     <section class="auth-card">
@@ -67,6 +69,7 @@
     </section>
     <footer class="auth-footer"><span>PREACHSELAH</span><span>Scripture first. Your voice always.</span></footer>
   </main>
+  <span class="visually-hidden" id="theme-status" role="status" aria-live="polite"></span>
   <script src="{{ url_for('static', filename='auth.js') }}" defer></script>
 </body>
 </html>
