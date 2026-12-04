@@ -9,20 +9,21 @@ PreachSelah is a small Flask app with email accounts, Scripture-based sermon pro
 3. Start the app: `python app.py`
 4. Visit [http://127.0.0.1:5000](http://127.0.0.1:5000), create an account with your email and password, and sign in.
 
-## Publish on Render
+## Publish on Render Free
 
-The included `render.yaml` configures a Render web service with a persistent disk for account data, a generated session secret, secure session cookies, and a production WSGI server.
+The included `render.yaml` configures a free Render web service. Because free Render services have temporary local filesystems, the hosted app uses a separate PostgreSQL database to keep accounts across restarts. The app still uses SQLite by default for local development.
 
-1. Push this project to a GitHub repository. The `.venv/` environment and `instance/` account database are excluded; do not upload local account data.
-2. In Render, choose **New + → Blueprint**, connect the repository, and apply the `render.yaml` configuration.
-3. Wait for the service to finish deploying, then open its `onrender.com` URL. The same URL works on laptops and phones.
+1. Create a free PostgreSQL project with [Neon](https://neon.com/), then copy its connection string from the project dashboard. Keep it private.
+2. Push this project to GitHub. The `.venv/` environment and `instance/` account database are excluded; do not upload local account data.
+3. In Render, choose **New + → Blueprint**, connect the repository, and apply the `render.yaml` configuration. Set `PREACHSELAH_DATABASE_URL` to the Neon connection string when prompted or in the service's environment settings.
+4. Wait for the service to finish deploying, then open its `onrender.com` URL. The same URL works on laptops and phones.
 
-The service uses a persistent disk, which may incur hosting charges. Keep the generated `PREACHSELAH_SECRET_KEY` private and do not replace it after users have signed in; changing it signs everyone out. A custom domain can be connected in the Render service settings.
+Both free plans have limits: Render spins down an idle service, and Neon's database compute scales to zero after inactivity. The next visit can take longer while they start again. Neon Free also has a 1 GB database limit and 100 compute-hours per project. Keep the generated `PREACHSELAH_SECRET_KEY` private and do not replace it after users have signed in; changing it signs everyone out. A custom domain can be connected in the Render service settings.
 
 ## What’s inside
 
 - An email sign-in and account creation screen as the first interface.
-- Passwords stored as secure hashes in a local SQLite database (`instance/accounts.sqlite3`).
+- Passwords stored as secure hashes in SQLite locally and in PostgreSQL for the hosted app.
 - A personalized welcome popup after registration or sign-in; the name is derived from the email address.
 - A sign-out control and a dashboard protected behind sign-in.
 - A topic finder with Scripture references, sermon hints, and possible outline threads.
